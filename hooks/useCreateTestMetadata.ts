@@ -1,4 +1,4 @@
-import { TestSettings } from '@/components/provider/TestProvider';
+import type { TestSettings } from '@/hooks/query/useTestSettings';
 import { Card, Tag } from '@/db/schema';
 import useCardList from '@/hooks/query/useCardList';
 import { CardFilters, DEFAULT_CARD_FILTERS } from '@/hooks/query/useCardListFilters';

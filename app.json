@@ -2,12 +2,11 @@
   "expo": {
     "name": "ffflashcards",
     "slug": "flashcards",
-    "version": "0.1.10",
+    "version": "0.1.12",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "flashcards",
     "userInterfaceStyle": "automatic",
-    "newArchEnabled": true,
     "splash": {
       "image": "./assets/images/splash.png",
       "resizeMode": "contain",
@@ -21,7 +20,6 @@
     },
     "android": {
       "package": "com.pigafetta.flashcards",
-      "edgeToEdgeEnabled": true,
       "adaptiveIcon": {
         "foregroundImage": "./assets/images/adaptive-icon.png",
         "backgroundColor": "#ffffff"
