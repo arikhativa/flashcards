@@ -8,9 +8,9 @@ import FloatBadge from '@/components/FloatBadge';
 import { BottomSheetList } from '@/components/BottomSheetList';
 import TagFlashList from '@/components/tag/TagFlashList';
 import useTagList from '@/hooks/query/useTagList';
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { TagFilters } from '@/hooks/query/useTagListFilters';
-import BottomSheet from '@gorhom/bottom-sheet';
+
 import useTagEdit from '@/hooks/mutation/useTagEdit';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { queryKeyStore } from '@/lib/queryKeyStore';
@@ -28,7 +28,7 @@ export default function CardTileList({ cardList, isPending }: Props) {
   const allCardListQuery = useCardList();
 
   const { update, create } = useTagEdit();
-  const bottomSheetRef = useRef<BottomSheet>(null);
+  const [pickerOpen, setPickerOpen] = useState(false);
   const router = useRouter();
 
   const [tagFilters, setTagFilters] = useState<TagFilters>({});
@@ -38,10 +38,10 @@ export default function CardTileList({ cardList, isPending }: Props) {
     useMultiSelect();
 
   const openPickTag = () => {
-    bottomSheetRef.current?.expand();
+    setPickerOpen(true);
   };
   const closePickTag = () => {
-    bottomSheetRef.current?.close();
+    setPickerOpen(false);
   };
 
   const { mutate } = useMutation({
@@ -133,7 +133,8 @@ export default function CardTileList({ cardList, isPending }: Props) {
       <BottomSheetList
         search={tagFilters.search}
         onChangeText={(search) => setTagFilters((prev) => ({ ...prev, search }))}
-        ref={bottomSheetRef}>
+        visible={pickerOpen}
+        onClose={closePickTag}>
         <TagFlashList
           tags={tagList?.slice(0, MAX_ITEMS_IN_SHEET) || []}
           onPress={(tag) => {

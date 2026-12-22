@@ -5,7 +5,7 @@ import { CardFilters, DEFAULT_CARD_FILTERS } from '@/hooks/query/useCardListFilt
 import useTagList from '@/hooks/query/useTagList';
 import { TagFilters } from '@/hooks/query/useTagListFilters';
 import { CardMeta } from '@/lib/types';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo } from 'react';
 
 export default function useCreateTestMetadata({
   tagIdsToTest,
@@ -14,7 +14,6 @@ export default function useCreateTestMetadata({
   knowledgeLevelList,
   cardIdsToTest,
 }: TestSettings) {
-  const [cardsToTest, setCardsToTest] = useState<Card[]>([]);
 
   const filters = useMemo<CardFilters>(
     () => ({
@@ -33,22 +32,16 @@ export default function useCreateTestMetadata({
 
   const { data: cards, isSuccess } = useCardList(filters);
 
-  useEffect(() => {
-    let list = undefined;
-    if (!!tagIdsToTest && tagQuery.isSuccess && cards && isSuccess) {
-      list = pickCardsToTest({
-        cardList: cards,
-        tagList: tagQuery.data,
-        cardIdsToTest,
-        numberOfCards,
-      });
-    } else if (!tagIdsToTest && cards && isSuccess) {
-      list = pickCardsToTest({ cardList: cards, numberOfCards, cardIdsToTest });
-    }
+  const cardsToTest = useMemo(() => {
+    if (!isSuccess || !cards || (tagIdsToTest && !tagQuery.isSuccess)) return [];
 
-    if (list) {
-      setCardsToTest(shuffleCards(list));
-    }
+    const list = pickCardsToTest({
+      cardList: cards,
+      tagList: tagIdsToTest ? tagQuery.data : undefined,
+      cardIdsToTest,
+      numberOfCards,
+    });
+    return shuffleCards(list);
   }, [
     isSuccess,
     cards,

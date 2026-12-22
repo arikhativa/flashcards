@@ -1,5 +1,5 @@
 // NOTE: this code is from https://dev.to/yehor_kardash_2d268868708/automatically-submitting-forms-in-react-hook-form-3imk
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { DEBOUNCE_FORM_DELAY } from '@/lib/constants';
 import { debounce } from '@/lib/utils';
 import type { FieldValues, Path, UseFormTrigger, UseFormWatch } from 'react-hook-form';
@@ -23,11 +23,9 @@ export const useAutoSubmit = <T extends FieldValues>({
 }: AutoSubmitProps<T>) => {
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const debouncedSubmit = useCallback(
-    debounce((submitFn: () => void) => {
-      submitFn();
-    }, debounceTime),
-    []
+  const debouncedSubmit = useMemo(
+    () => debounce((submitFn: () => void) => submitFn(), debounceTime),
+    [debounceTime]
   );
 
   useEffect(() => {
@@ -43,7 +41,7 @@ export const useAutoSubmit = <T extends FieldValues>({
         .finally(() => setIsSubmitting(false));
     });
     return () => subscription.unsubscribe();
-  }, [watch, onSubmit]);
+  }, [watch, onSubmit, trigger, excludeFields, onValidationFailed, debouncedSubmit]);
 
   return { isSubmitting, manualSubmit: onSubmit };
 };

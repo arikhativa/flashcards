@@ -1,4 +1,4 @@
-import { useForm, SubmitHandler, Controller } from 'react-hook-form';
+import { useForm, useWatch, SubmitHandler, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useSuspenseConfig } from '@/hooks/query/useConfig';
 import { STRINGS } from '@/lib/strings';
@@ -61,12 +61,12 @@ export default function TestForm({ cardIdsToTest, tagIdsToTest }: Props) {
     tagIdsToTest,
   };
 
-  const { watch, control, handleSubmit } = useForm<TestSettings>({
+  const { control, handleSubmit } = useForm<TestSettings>({
     defaultValues,
     resolver: zodResolver(testSettingsSchema),
   });
 
-  const formValues = watch();
+  const formValues = useWatch({ control, compute: (values) => values });
   const { cardsToTest } = useCreateTestMetadata(formValues);
 
   const onSubmit: SubmitHandler<TestSettings> = (data: TestSettings) => {

@@ -24,7 +24,7 @@ export function KnowledgeLevelDialog({ open, onOpenChange }: Props) {
   const { filters, setFilters } = useCardListFilters();
   const [local, setLocal] = useState(new Set(filters.kl));
 
-  function Item({ value }: { value: KnowledgeLevelEnum }) {
+  function renderLevel(value: KnowledgeLevelEnum) {
     function toggle() {
       const next = new Set(local);
       if (next.has(value)) {
@@ -36,7 +36,7 @@ export function KnowledgeLevelDialog({ open, onOpenChange }: Props) {
       setLocal(next);
     }
     return (
-      <View className="flex flex-row items-center justify-between gap-3">
+      <View key={value} className="flex flex-row items-center justify-between gap-3">
         <Label onPress={Platform.select({ native: toggle })} htmlFor={value}>
           {knowledgeLevelText[value]}
         </Label>
@@ -52,9 +52,7 @@ export function KnowledgeLevelDialog({ open, onOpenChange }: Props) {
           <DialogTitle className="text-lg">Select Knowledge Level</DialogTitle>
         </DialogHeader>
         <View className="flex gap-4">
-          <Item value={'Learning'} />
-          <Item value={'GettingThere'} />
-          <Item value={'Confident'} />
+          {(['Learning', 'GettingThere', 'Confident'] as const).map(renderLevel)}
         </View>
         <DialogFooter className="pt-4">
           <DialogClose asChild>

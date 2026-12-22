@@ -1,14 +1,13 @@
 import { BaseCard, Tag } from '@/db/schema';
 import { View } from 'react-native';
 import * as z from 'zod';
-import { useForm, SubmitHandler } from 'react-hook-form';
+import { useForm, useWatch, SubmitHandler } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAutoSubmit } from '@/hooks/useAutoSubmit';
 import { queryKeyStore } from '@/lib/queryKeyStore';
 import Field from '@/components/form/Field';
-import BottomSheet from '@gorhom/bottom-sheet';
-import { useMemo, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
 import useTagEdit from '@/hooks/mutation/useTagEdit';
 import { BottomSheetList } from '@/components/BottomSheetList';
 import { CardFilters, DEFAULT_CARD_FILTERS } from '@/hooks/query/useCardListFilters';
@@ -39,7 +38,7 @@ interface Props {
 const MAX_ITEMS_IN_SHEET = 9 as const;
 
 export default function TagForm({ tag, initialCardIds }: Props) {
-  const bottomSheetRef = useRef<BottomSheet>(null);
+  const [pickerOpen, setPickerOpen] = useState(false);
   const [currentId, setCurrentId] = useState<number | null>(tag ? tag.id : null);
 
   const router = useRouter();
@@ -61,13 +60,13 @@ export default function TagForm({ tag, initialCardIds }: Props) {
     resolver: zodResolver(formSchema),
   });
 
-  const selectedCardIds = watch('cardList') || [];
+  const selectedCardIds = useWatch({ control, name: 'cardList' }) || [];
 
   const filteredCards = useMemo(() => {
     return (
       cardList?.filter((t) => !selectedCardIds.includes(t.id)).slice(0, MAX_ITEMS_IN_SHEET) || []
     );
-  }, [cardList]);
+  }, [cardList, selectedCardIds]);
 
   const selectedCards = selectedCardIds
     .map((id) => cardList?.find((e) => e.id === id))
@@ -137,7 +136,7 @@ export default function TagForm({ tag, initialCardIds }: Props) {
               <Button
                 variant={'outline'}
                 size={'icon'}
-                onPress={() => bottomSheetRef.current?.expand()}>
+                onPress={() => setPickerOpen(true)}>
                 <Icon as={Plus} />
               </Button>
             </View>
@@ -184,7 +183,8 @@ export default function TagForm({ tag, initialCardIds }: Props) {
       <BottomSheetList
         search={cardFilters.search}
         onChangeText={(search) => setCardFilters((prev) => ({ ...prev, search }))}
-        ref={bottomSheetRef}>
+        visible={pickerOpen}
+        onClose={() => setPickerOpen(false)}>
         <CardFlashList
           list={filteredCards}
           onPress={(obj) => {

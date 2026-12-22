@@ -2,7 +2,7 @@
   "expo": {
     "name": "ffflashcards",
     "slug": "flashcards",
-    "version": "0.1.13",
+    "version": "0.1.14",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "flashcards",
@@ -38,7 +38,7 @@
           "backgroundColor": "#F586C5"
         }
       ],
-      "expo-web-browser"
+      "expo-status-bar"
     ],
     "experiments": {
       "typedRoutes": true

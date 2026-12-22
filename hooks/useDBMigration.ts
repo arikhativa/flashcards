@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react';
 
 let migrationPromise: Promise<boolean> | null = null;
 
-export default function useDBMigrations(): boolean | null {
+function runMigrations() {
   if (!migrationPromise) {
     migrationPromise = migrate(db, migrations)
       .then(() => {
@@ -18,11 +18,14 @@ export default function useDBMigrations(): boolean | null {
       });
   }
 
-  // still need a hook to track the async result reactively
+  return migrationPromise;
+}
+
+export default function useDBMigrations(): boolean | null {
   const [success, setSuccess] = useState<boolean | null>(null);
 
   useEffect(() => {
-    migrationPromise!.then(setSuccess);
+    runMigrations().then(setSuccess);
   }, []);
 
   return success;

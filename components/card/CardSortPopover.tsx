@@ -37,7 +37,7 @@ export default function CardSortPopover({
     right: 4,
   };
 
-  function Item({ value, label }: { label: string; value: CardOrderByEnum }) {
+  function renderOption(value: CardOrderByEnum, label: string) {
     return (
       <DropdownMenuItem onPress={() => onOrderByChange?.(value)}>
         <Typography className={orderBy === value ? 'font-extrabold' : ''}>{label}</Typography>
@@ -54,10 +54,10 @@ export default function CardSortPopover({
       </DropdownMenuTrigger>
       <DropdownMenuContent insets={contentInsets} sideOffset={2} className="w-56" align="start">
         <DropdownMenuGroup>
-          <Item value="CreationTime" label="Creation Time" />
-          <Item value="KnowledgeLevel" label="Knowledge Level" />
-          <Item value="SideA" label={'Alphabetical ' + data?.sideA} />
-          <Item value="SideB" label={'Alphabetical ' + data?.sideB} />
+          {renderOption('CreationTime', 'Creation Time')}
+          {renderOption('KnowledgeLevel', 'Knowledge Level')}
+          {renderOption('SideA', 'Alphabetical ' + data?.sideA)}
+          {renderOption('SideB', 'Alphabetical ' + data?.sideB)}
         </DropdownMenuGroup>
         <DropdownMenuSeparator />
         <DropdownMenuGroup>

@@ -1,13 +1,10 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 
 export function useMultiSelect() {
-  const [isMultiSelectOn, setIsMultiSelectOn] = useState(false);
 
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
 
-  useEffect(() => {
-    setIsMultiSelectOn(selectedIds.length > 0);
-  }, [selectedIds]);
+  const isMultiSelectOn = selectedIds.length > 0;
 
   const toggleIdSelection = (id: number) => {
     if (selectedIds.includes(id)) {

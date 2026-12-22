@@ -45,6 +45,8 @@ export default function CardSides({
   customSideB,
 }: CardSidesProps) {
   const { data: conf } = useSuspenseConfig();
+  const contentLayout = cn('flex flex-col', !customSideA && !customSideB && 'flex-1', minGap && 'gap-6');
+  const sideLayout = cn(contentLayout, 'justify-center');
 
   return (
     <CardRoot
@@ -53,13 +55,13 @@ export default function CardSides({
         knowledgeLevelColorEnum[knowledgeLevel].border,
         className
       )}>
-      <CardContent className={cn('flex flex-1 flex-col', minGap && 'gap-6')}>
-        <View className={cn('flex flex-1 flex-col justify-center', minGap && 'gap-6')}>
+      <CardContent className={contentLayout}>
+        <View className={sideLayout}>
           <Typography variant={'muted'}>{conf.sideA}</Typography>
           {getSide({ sideValue: sideA, customSide: customSideA, hideSide: hideSideA })}
         </View>
         <Separator className="border-black bg-black" />
-        <View className={cn('flex flex-1 flex-col justify-center', minGap && 'gap-6')}>
+        <View className={sideLayout}>
           <Typography variant={'muted'}>{conf.sideB}</Typography>
           {getSide({ sideValue: sideB, customSide: customSideB, hideSide: hideSideB })}
         </View>

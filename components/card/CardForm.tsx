@@ -1,16 +1,15 @@
 import { BaseTag, Card } from '@/db/schema';
-import { ScrollView, View } from 'react-native';
+import { Keyboard, ScrollView, View } from 'react-native';
 import useCardEdit from '@/hooks/mutation/useCardEdit';
 import * as z from 'zod';
-import { useForm, SubmitHandler } from 'react-hook-form';
+import { useForm, useWatch, SubmitHandler } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAutoSubmit } from '@/hooks/useAutoSubmit';
 import { queryKeyStore } from '@/lib/queryKeyStore';
 import { STRINGS } from '@/lib/strings';
 import Field from '@/components/form/Field';
-import BottomSheet from '@gorhom/bottom-sheet';
-import { useMemo, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
 import TagTile from '@/components/tag/TagTile';
 import useTagList from '@/hooks/query/useTagList';
 import { knowledgeLevelEnum } from '@/lib/enums';
@@ -40,7 +39,7 @@ interface Props {
 const MAX_ITEMS_IN_SHEET = 20 as const;
 
 export default function CardForm({ card }: Props) {
-  const bottomSheetRef = useRef<BottomSheet>(null);
+  const [pickerOpen, setPickerOpen] = useState(false);
   const [currentId, setCurrentId] = useState<number | null>(card ? card.id : null);
   const [tagFilters, setTagFilters] = useState<TagFilters>({});
 
@@ -53,7 +52,8 @@ export default function CardForm({ card }: Props) {
     resolver: zodResolver(formSchema),
   });
 
-  const selectedTagIds = watch('tagList') || [];
+  const selectedTagIds = useWatch({ control, name: 'tagList' }) || [];
+  const knowledgeLevel = useWatch({ control, name: 'knowledgeLevel' });
 
   const filteredTags = useMemo(() => {
     const tagToShow =
@@ -63,14 +63,15 @@ export default function CardForm({ card }: Props) {
     if (!search) return tagToShow;
 
     return tagToShow.filter((tag) => tag.name?.toLowerCase().includes(search.toLowerCase()));
-  }, [tagFilters?.search]);
+  }, [tagFilters.search, tagList, selectedTagIds]);
 
   const selectedTags = selectedTagIds
     .map((id) => tagList?.find((t) => t.id === id))
     .filter((tag) => !!tag);
 
   const openAddTags = () => {
-    bottomSheetRef.current?.expand();
+    Keyboard.dismiss();
+    setPickerOpen(true);
   };
 
   const toggleTag = (tag: BaseTag) => {
@@ -126,10 +127,11 @@ export default function CardForm({ card }: Props) {
     <View className="flex-1">
       <MainScreen>
         <ScrollView
+          keyboardShouldPersistTaps="handled"
           contentContainerClassName="flex flex-col gap-6 pb-20"
           showsVerticalScrollIndicator={false}>
           <CardSides
-            knowledgeLevel={watch('knowledgeLevel')}
+            knowledgeLevel={knowledgeLevel}
             customSideA={
               <Field
                 autoFocus={currentId === null}
@@ -180,7 +182,8 @@ export default function CardForm({ card }: Props) {
       <BottomSheetList
         search={tagFilters.search}
         onChangeText={(search) => setTagFilters((prev) => ({ ...prev, search }))}
-        ref={bottomSheetRef}>
+        visible={pickerOpen}
+        onClose={() => setPickerOpen(false)}>
         <TagFlashList
           tags={filteredTags}
           onPress={(tag) => {

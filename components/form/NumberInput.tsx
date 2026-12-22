@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { Input } from '@/components/ui/input';
 
 interface NumberInputProps {
@@ -11,25 +11,21 @@ interface NumberInputProps {
 }
 
 export function NumberInput({ value, onChange, ...props }: NumberInputProps) {
-  const [localValue, setLocalValue] = useState(value?.toString() ?? '');
-
-  useEffect(() => {
-    const numericLocal = parseFloat(localValue);
-    if (value !== numericLocal && !(isNaN(numericLocal) && value === 0)) {
-      setLocalValue(value?.toString() ?? '');
-    }
-  }, [value]);
+  const [draft, setDraft] = useState({ value, text: value?.toString() ?? '' });
+  if (draft.value !== value) {
+    setDraft({ value, text: value?.toString() ?? '' });
+  }
 
   const handleChange = (text: string) => {
-    const numericValue = parseFloat(text);
-
-    onChange(isNaN(numericValue) ? 0 : numericValue);
+    const numericValue = parseFloat(text) || 0;
+    setDraft({ value: numericValue, text });
+    onChange(numericValue);
   };
 
   return (
     <Input
       {...props}
-      value={localValue}
+      value={draft.text}
       onChangeText={handleChange}
       keyboardType="numeric"
       returnKeyType="done"
