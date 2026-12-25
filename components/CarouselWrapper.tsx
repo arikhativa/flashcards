@@ -1,9 +1,10 @@
 import * as React from 'react';
 import { Dimensions } from 'react-native';
-import Carousel, {
-  CarouselRenderItem,
-  ICarouselInstance,
-  TCarouselProps,
+import {
+  Carousel,
+  type CarouselProgressChangeHandler,
+  type CarouselRef,
+  type CarouselRenderItem,
 } from 'react-native-reanimated-carousel';
 
 import { configureReanimatedLogger, ReanimatedLogLevel } from 'react-native-reanimated';
@@ -28,12 +29,12 @@ interface CarouselProps {
   length: number;
   enabled?: boolean;
   renderItem: CarouselRenderItem<number>;
-  onProgressChange?: TCarouselProps['onProgressChange'];
+  onProgressChange?: CarouselProgressChangeHandler;
 }
 
 const CarouselWrapper = React.forwardRef<CarouselWrapperRef, CarouselProps>(
   ({ renderItem, length, enabled = true, onProgressChange }, ref) => {
-    const carouselRef = React.useRef<ICarouselInstance>(null);
+    const carouselRef = React.useRef<CarouselRef>(null);
     const insets = useSafeAreaInsets();
     const carouselHeight = screenHeight - insets.top - insets.bottom;
 
@@ -72,10 +73,9 @@ const CarouselWrapper = React.forwardRef<CarouselWrapperRef, CarouselProps>(
       <Carousel
         loop={false}
         ref={carouselRef}
-        width={width}
-        height={carouselHeight}
+        style={{ width, height: carouselHeight }}
         data={data}
-        enabled={enabled}
+        scrollEnabled={enabled}
         renderItem={renderItem}
         onProgressChange={onProgressChange}
       />
