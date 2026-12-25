@@ -7,7 +7,7 @@ import { cn } from '@/lib/utils';
 import { Tabs } from 'expo-router';
 import { Cog, Files, LucideIcon, Tags } from 'lucide-react-native';
 import { useColorScheme } from 'nativewind';
-import { View } from 'react-native';
+import { Platform, Pressable, View } from 'react-native';
 
 function TabBarIcon({ icon, focused }: { icon: LucideIcon; focused: boolean }) {
   return (
@@ -24,6 +24,9 @@ export default function TabLayout() {
     <Tabs
       screenOptions={{
         headerShown: true,
+        tabBarButton: Platform.select({
+          android: ({ ref: _ref, android_ripple: _ripple, ...props }) => <Pressable {...props} />,
+        }),
         tabBarStyle: {
           height: 78,
           paddingTop: 4,

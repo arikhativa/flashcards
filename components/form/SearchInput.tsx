@@ -24,7 +24,7 @@ export default function SearchInput({
   ...props
 }: SearchInputProps) {
   const [value, setValue] = useState('');
-  const inputRef = useRef<TextInput>(null);
+  const inputRef = useRef<React.ComponentRef<typeof TextInput>>(null);
 
   const debounced = useMemo(
     () => debounce<string>((val) => onSearch?.(val), debounceTime),

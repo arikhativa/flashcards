@@ -42,7 +42,7 @@ const CardTest = forwardRef<CardTestRef, CardTestProps>(
   ) => {
     const [showAnswer, setShowAnswer] = useState(false);
     const [showBtnColor, setShowBtnColor] = useState<boolean | undefined>(undefined);
-    const inputRef = useRef<TextInput>(null);
+    const inputRef = useRef<React.ComponentRef<typeof TextInput>>(null);
     const containerStyle = useMemo(() => ({ height: visibleScreenHeight }), [visibleScreenHeight]);
 
     useImperativeHandle(ref, () => ({

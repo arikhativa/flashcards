@@ -2,7 +2,7 @@ import { TextClassContext } from '@/components/ui/text';
 import { cn } from '@/lib/utils';
 import * as Slot from '@rn-primitives/slot';
 import { cva, type VariantProps } from 'class-variance-authority';
-import { Platform, View, ViewProps } from 'react-native';
+import { Platform, View } from 'react-native';
 
 const badgeVariants = cva(
   cn(
@@ -51,16 +51,20 @@ const badgeTextVariants = cva('text-xs font-medium', {
   },
 });
 
-type BadgeProps = ViewProps &
-  React.RefAttributes<View> & {
-    asChild?: boolean;
-  } & VariantProps<typeof badgeVariants>;
+type BadgeProps = VariantProps<typeof badgeVariants> & (
+  | ({ asChild: true } & React.ComponentProps<typeof Slot.View>)
+  | ({ asChild?: false } & React.ComponentProps<typeof View>)
+);
 
-function Badge({ className, variant, asChild, ...props }: BadgeProps) {
-  const Component = asChild ? Slot.View : View;
+function Badge({ className, variant, asChild, ref, ...props }: BadgeProps) {
+  const classes = cn(badgeVariants({ variant }), className);
   return (
     <TextClassContext.Provider value={badgeTextVariants({ variant })}>
-      <Component className={cn(badgeVariants({ variant }), className)} {...props} />
+      {asChild ? (
+        <Slot.View {...props} ref={ref} className={classes} />
+      ) : (
+        <View {...props} ref={ref} className={classes} />
+      )}
     </TextClassContext.Provider>
   );
 }

@@ -131,7 +131,7 @@ export default function TestForm({ cardIdsToTest, tagIdsToTest }: Props) {
         </>
       )}
       <View className="flex-1"></View>
-      <Button className="mb-10" onPress={handleSubmit(onSubmit)}>
+      <Button className="mb-10" onPress={() => handleSubmit(onSubmit)()}>
         <Typography>Start Test</Typography>
       </Button>
     </MainScreen>

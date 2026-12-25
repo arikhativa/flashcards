@@ -31,7 +31,7 @@ export default function Field<T extends FieldValues>({
   placeholder = '...',
   autoFocus = false,
 }: Props<T>) {
-  const inputRef = useRef<TextInput>(null);
+  const inputRef = useRef<React.ComponentRef<typeof TextInput>>(null);
 
   useEffect(() => {
     if (autoFocus) {
