@@ -1,5 +1,7 @@
 allowBuilds:
+  dtrace-provider: false
   esbuild: true
+  protobufjs: true
   unrs-resolver: true
 minimumReleaseAgeExclude:
   - '@typescript-eslint/eslint-plugin@8.77.0'
@@ -12,3 +14,6 @@ minimumReleaseAgeExclude:
   - '@typescript-eslint/typescript-estree@8.77.0'
   - '@typescript-eslint/utils@8.77.0'
   - '@typescript-eslint/visitor-keys@8.77.0'
+permissions:
+  expo-sqlite:
+    skills: false
