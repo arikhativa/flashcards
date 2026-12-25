@@ -24,7 +24,7 @@ import HoverIconButtonList from '@/components/HoverIconButtonList';
 import HoverIconButton from '@/components/HoverIconButton';
 
 const formSchema = z.object({
-  name: z.string(),
+  name: z.string().trim(),
   cardList: z.array(z.number()),
 });
 

@@ -23,9 +23,9 @@ import { BottomSheetList } from '@/components/BottomSheetList';
 import HorizontalScrollField from '@/components/form/HorizontalScrollField';
 
 const formSchema = z.object({
-  sideA: z.string(),
-  sideB: z.string(),
-  comment: z.string(),
+  sideA: z.string().trim(),
+  sideB: z.string().trim(),
+  comment: z.string().trim(),
   tagList: z.array(z.number()),
   knowledgeLevel: z.enum(knowledgeLevelEnum),
 });
