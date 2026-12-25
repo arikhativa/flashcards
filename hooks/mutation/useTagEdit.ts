@@ -9,21 +9,22 @@ export default function useTagEdit() {
   };
 
   const update = async (id: Tag['id'], tag: Partial<TagUpdate>) => {
-    return await db.transaction(async (tx) => {
-      const [updatedTag] = await tx
+    return db.transaction((tx) => {
+      const [updatedTag] = tx
         .update(tagTable)
         .set(tag)
         .where(eq(tagTable.id, id))
-        .returning();
+        .returning()
+        .all();
 
       if (tag.cardList) {
-        await tx.delete(cardTagTable).where(eq(cardTagTable.tagId, id));
+        tx.delete(cardTagTable).where(eq(cardTagTable.tagId, id)).run();
         if (tag.cardList.length > 0) {
           const relations = tag.cardList.map((e) => ({
             cardId: e,
             tagId: id,
           }));
-          await tx.insert(cardTagTable).values(relations);
+          tx.insert(cardTagTable).values(relations).run();
         }
       }
 

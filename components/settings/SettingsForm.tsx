@@ -1,6 +1,6 @@
 import { Config } from '@/db/schema';
 import * as z from 'zod';
-import { useForm, SubmitHandler } from 'react-hook-form';
+import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAutoSubmit } from '@/hooks/useAutoSubmit';
@@ -32,36 +32,28 @@ export default function SettingsForm({ className, conf }: Props) {
   const query = useQueryClient();
   const { setColorScheme } = useColorScheme();
 
-  const { trigger, control, handleSubmit, watch } = useForm<FormSchema>({
+  const { control, handleSubmit, watch } = useForm<FormSchema>({
     defaultValues: conf,
     resolver: zodResolver(formSchema),
   });
 
-  const { mutate } = useMutation({
+  const { mutateAsync } = useMutation({
     mutationFn: async (variables: FormSchema) => {
       return update(variables);
     },
     onSuccess: (_data, variables) => {
       setColorScheme(variables.theme);
-      query.invalidateQueries({ queryKey: queryKeyStore.config.one.queryKey });
-    },
-    onError: (e) => {
-      console.error('mutate err: ', e);
+      return query.invalidateQueries({ queryKey: queryKeyStore.config.one.queryKey });
     },
   });
 
-  const onSubmit: SubmitHandler<FormSchema> = (data: FormSchema) => {
-    mutate(data);
-  };
-
-  useAutoSubmit({
-    trigger,
+  const { flush } = useAutoSubmit({
     watch,
-    onSubmit: handleSubmit(onSubmit),
+    onSubmit: handleSubmit((data) => mutateAsync(data)),
   });
 
   return (
-    <View className={cn('flex gap-4', className)}>
+    <View className={cn('flex gap-4', className)} onBlur={flush}>
       <Field
         name="sideA"
         control={control}

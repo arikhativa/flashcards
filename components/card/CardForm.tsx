@@ -2,14 +2,14 @@ import { BaseTag, Card } from '@/db/schema';
 import { Keyboard, ScrollView, View } from 'react-native';
 import useCardEdit from '@/hooks/mutation/useCardEdit';
 import * as z from 'zod';
-import { useForm, useWatch, SubmitHandler } from 'react-hook-form';
+import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAutoSubmit } from '@/hooks/useAutoSubmit';
 import { queryKeyStore } from '@/lib/queryKeyStore';
 import { STRINGS } from '@/lib/strings';
 import Field from '@/components/form/Field';
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import TagTile from '@/components/tag/TagTile';
 import useTagList from '@/hooks/query/useTagList';
 import { knowledgeLevelEnum } from '@/lib/enums';
@@ -41,13 +41,14 @@ const MAX_ITEMS_IN_SHEET = 20 as const;
 export default function CardForm({ card }: Props) {
   const [pickerOpen, setPickerOpen] = useState(false);
   const [currentId, setCurrentId] = useState<number | null>(card ? card.id : null);
+  const id = useRef(currentId);
   const [tagFilters, setTagFilters] = useState<TagFilters>({});
 
   const { data: tagList } = useTagList(tagFilters);
   const { update, create } = useCardEdit();
   const query = useQueryClient();
 
-  const { setValue, trigger, control, handleSubmit, watch } = useForm<FormSchema>({
+  const { setValue, control, handleSubmit, watch } = useForm<FormSchema>({
     defaultValues: toSchema(card),
     resolver: zodResolver(formSchema),
   });
@@ -89,42 +90,26 @@ export default function CardForm({ card }: Props) {
     manualSubmit();
   };
 
-  const { mutate } = useMutation({
+  const { mutateAsync } = useMutation({
     mutationFn: async (variables: FormSchema) => {
-      if (currentId) {
-        return update(currentId, variables);
-      } else {
-        return create(variables);
-      }
+      if (id.current !== null) return update(id.current, variables);
+      id.current = await create(variables);
+      setCurrentId(id.current);
     },
-    onSuccess: (data) => {
-      if (currentId === null && typeof data === 'number') {
-        setCurrentId(data);
-      }
-      if (card) {
-        query.invalidateQueries({
-          queryKey: queryKeyStore.cards.detail(card.id).queryKey,
-        });
-      }
-      query.invalidateQueries({ queryKey: queryKeyStore.cards.list._def });
-    },
-    onError: (e) => {
-      console.error('mutate err: ', e);
-    },
+    onSuccess: () =>
+      Promise.all([
+        query.invalidateQueries({ queryKey: queryKeyStore.cards._def }),
+        query.invalidateQueries({ queryKey: queryKeyStore.tag._def }),
+      ]),
   });
 
-  const onSubmit: SubmitHandler<FormSchema> = (data: FormSchema) => {
-    mutate(data);
-  };
-
-  const { manualSubmit } = useAutoSubmit({
-    trigger,
+  const { manualSubmit, flush } = useAutoSubmit({
     watch,
-    onSubmit: handleSubmit(onSubmit),
+    onSubmit: handleSubmit((data) => mutateAsync(data)),
   });
 
   return (
-    <View className="flex-1">
+    <View className="flex-1" onBlur={flush}>
       <MainScreen>
         <ScrollView
           keyboardShouldPersistTaps="handled"

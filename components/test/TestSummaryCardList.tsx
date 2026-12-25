@@ -46,6 +46,7 @@ export default function TestSummaryCardList() {
         queryKey: queryKeyStore.cards.detail(newCard.id).queryKey,
       });
       queryClient.invalidateQueries({ queryKey: queryKeyStore.cards.list._def });
+      queryClient.invalidateQueries({ queryKey: queryKeyStore.tag._def });
     },
     onError: (e) => {
       console.error('mutate err: ', e);

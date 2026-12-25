@@ -53,9 +53,7 @@ export default function CardTileList({ cardList, isPending }: Props) {
       return update(tagId, { cardList: uniqueCardIds });
     },
     onSuccess: (_date, tagId) => {
-      for (const id of selectedIds) {
-        queryClient.removeQueries({ queryKey: queryKeyStore.cards.detail(id).queryKey });
-      }
+      queryClient.invalidateQueries({ queryKey: queryKeyStore.cards._def });
       queryClient.invalidateQueries({ queryKey: queryKeyStore.tag.list._def });
       queryClient.invalidateQueries({ queryKey: queryKeyStore.tag.detail(tagId).queryKey });
       clearSelectedIds();

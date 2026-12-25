@@ -9,21 +9,22 @@ export default function useCardEdit() {
   };
 
   const update = async (id: Card['id'], card: Partial<CardUpdate>) => {
-    return await db.transaction(async (tx) => {
-      const [updatedCard] = await tx
+    return db.transaction((tx) => {
+      const [updatedCard] = tx
         .update(cardTable)
         .set(card)
         .where(eq(cardTable.id, id))
-        .returning();
+        .returning()
+        .all();
 
       if (card.tagList) {
-        await tx.delete(cardTagTable).where(eq(cardTagTable.cardId, id));
+        tx.delete(cardTagTable).where(eq(cardTagTable.cardId, id)).run();
         if (card.tagList.length > 0) {
           const relations = card.tagList.map((e) => ({
             cardId: id,
             tagId: e,
           }));
-          await tx.insert(cardTagTable).values(relations);
+          tx.insert(cardTagTable).values(relations).run();
         }
       }
 
@@ -35,5 +36,10 @@ export default function useCardEdit() {
     return await db.delete(cardTable).where(inArray(cardTable.id, ids));
   };
 
-  return { deleteMany, create, update };
+  const markTested = async (ids: Card['id'][]) => {
+    if (!ids.length) return;
+    await db.update(cardTable).set({ testedAt: new Date() }).where(inArray(cardTable.id, ids));
+  };
+
+  return { deleteMany, create, update, markTested };
 }

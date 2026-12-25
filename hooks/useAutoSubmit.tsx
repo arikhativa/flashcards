@@ -1,47 +1,70 @@
-// NOTE: this code is from https://dev.to/yehor_kardash_2d268868708/automatically-submitting-forms-in-react-hook-form-3imk
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { Alert, AppState } from 'react-native';
+import { useFocusEffect } from 'expo-router';
 import { DEBOUNCE_FORM_DELAY } from '@/lib/constants';
-import { debounce } from '@/lib/utils';
-import type { FieldValues, Path, UseFormTrigger, UseFormWatch } from 'react-hook-form';
+import type { FieldValues, Path, UseFormWatch } from 'react-hook-form';
 
 interface AutoSubmitProps<T extends FieldValues> {
-  trigger: UseFormTrigger<T>;
   watch: UseFormWatch<T>;
   excludeFields?: Path<T>[];
-  onSubmit: () => void;
-  onValidationFailed?: () => void;
+  onSubmit: () => Promise<unknown>;
   debounceTime?: number;
 }
 
 export const useAutoSubmit = <T extends FieldValues>({
-  trigger,
   watch,
   onSubmit,
   debounceTime = DEBOUNCE_FORM_DELAY,
   excludeFields,
-  onValidationFailed,
 }: AutoSubmitProps<T>) => {
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const queue = useRef<Promise<unknown>>(Promise.resolve());
+  const submit = useRef(onSubmit);
+  useLayoutEffect(() => {
+    submit.current = onSubmit;
+  }, [onSubmit]);
 
-  const debouncedSubmit = useMemo(
-    () => debounce((submitFn: () => void) => submitFn(), debounceTime),
-    [debounceTime]
-  );
+  const manualSubmit = useCallback(() => {
+    if (timer.current !== null) clearTimeout(timer.current);
+    timer.current = null;
+    setIsSubmitting(true);
+    const save = queue.current
+      .then(() => submit.current())
+      .catch(() => Alert.alert('Save failed', 'Your changes could not be saved. Please try again.'))
+      .finally(() => {
+        if (queue.current === save) setIsSubmitting(false);
+      });
+    queue.current = save;
+    return save;
+  }, []);
+
+  const flush = useCallback(() => {
+    if (timer.current !== null) return manualSubmit();
+    return queue.current;
+  }, [manualSubmit]);
+
+  useFocusEffect(useCallback(() => () => void flush(), [flush]));
+
+  useEffect(() => {
+    const listener = AppState.addEventListener('change', (state) => {
+      if (state !== 'active') void flush();
+    });
+    return () => {
+      listener.remove();
+      void flush();
+    };
+  }, [flush]);
 
   useEffect(() => {
     const subscription = watch((_data, info) => {
-      if (info.type !== 'change') return;
-      if (info.name && excludeFields?.includes(info.name)) return;
-      setIsSubmitting(true);
-      trigger()
-        .then((valid) => {
-          if (valid) debouncedSubmit(onSubmit);
-          else onValidationFailed?.();
-        })
-        .finally(() => setIsSubmitting(false));
+      if (info.type === 'blur') return void flush();
+      if (info.type !== 'change' || (info.name && excludeFields?.includes(info.name))) return;
+      if (timer.current !== null) clearTimeout(timer.current);
+      timer.current = setTimeout(flush, debounceTime);
     });
     return () => subscription.unsubscribe();
-  }, [watch, onSubmit, trigger, excludeFields, onValidationFailed, debouncedSubmit]);
+  }, [watch, excludeFields, debounceTime, flush]);
 
-  return { isSubmitting, manualSubmit: onSubmit };
+  return { isSubmitting, manualSubmit, flush };
 };

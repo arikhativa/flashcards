@@ -1,17 +1,35 @@
-import { Keyboard, View } from 'react-native';
+import { Alert, Keyboard, View } from 'react-native';
 import CarouselWrapper, { CarouselWrapperRef } from '@/components/CarouselWrapper';
 import { useTest } from '@/components/provider/TestProvider';
 import CardTest, { CardTestRef } from '@/components/test/CardTest';
 import TestFinishScreen from '@/components/test/TestFinishScreen';
 import { Typography } from '@/components/ui/text';
 import { AUTO_SCROLL_DELAY } from '@/lib/constants';
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
+import useCardEdit from '@/hooks/mutation/useCardEdit';
+import { queryKeyStore } from '@/lib/queryKeyStore';
 import { useVisibleScreenHeight } from '@/hooks/useVisibleScreenHeight';
 
 export default function TestManager() {
   const carouselWrapperRef = useRef<CarouselWrapperRef>(null);
   const { cardsToTest, metadataList, setMetadataList } = useTest();
   const [lock, setLock] = useState(false);
+  const completed = useRef(false);
+  const queryClient = useQueryClient();
+  const { markTested } = useCardEdit();
+  const { mutate } = useMutation({
+    mutationFn: markTested,
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: queryKeyStore.cards._def }),
+        queryClient.invalidateQueries({ queryKey: queryKeyStore.tag._def }),
+      ]),
+    onError: (error) => {
+      console.error('Failed to mark cards as tested', error);
+      Alert.alert('Could not save test', 'The cards were not marked as tested.');
+    },
+  });
 
   const visibleScreenHeight = useVisibleScreenHeight();
 
@@ -30,10 +48,11 @@ export default function TestManager() {
     }
   };
 
-  const scrollToLastPage = () => {
-    if (carouselWrapperRef.current) {
-      carouselWrapperRef.current.scrollToPage(cardsToTest.length);
-    }
+  const onSnapToItem = (index: number) => {
+    if (completed.current || !cardsToTest.length || index !== cardsToTest.length) return;
+    completed.current = true;
+    setLock(true);
+    mutate(cardsToTest.map((card) => card.id));
   };
 
   const updateAnswer = (index: number, newAnswer: string) => {
@@ -83,11 +102,6 @@ export default function TestManager() {
     return <TestFinishScreen />;
   };
 
-  useEffect(() => {
-    if (lock) {
-      scrollToLastPage();
-    }
-  }, [lock]);
 
   return (
     <View className="flex-1">
@@ -95,12 +109,7 @@ export default function TestManager() {
         ref={carouselWrapperRef}
         length={cardsToTest.length ? cardsToTest.length : 0}
         enabled={!lock}
-        onProgressChange={() => {
-          const index = carouselWrapperRef.current?.currentIndex();
-          if (index === cardsToTest.length) {
-            setLock(true);
-          }
-        }}
+        onSnapToItem={onSnapToItem}
         renderItem={renderItem}
       />
     </View>

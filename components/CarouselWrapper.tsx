@@ -30,10 +30,11 @@ interface CarouselProps {
   enabled?: boolean;
   renderItem: CarouselRenderItem<number>;
   onProgressChange?: CarouselProgressChangeHandler;
+  onSnapToItem?: (index: number) => void;
 }
 
 const CarouselWrapper = React.forwardRef<CarouselWrapperRef, CarouselProps>(
-  ({ renderItem, length, enabled = true, onProgressChange }, ref) => {
+  ({ renderItem, length, enabled = true, onProgressChange, onSnapToItem }, ref) => {
     const carouselRef = React.useRef<CarouselRef>(null);
     const insets = useSafeAreaInsets();
     const carouselHeight = screenHeight - insets.top - insets.bottom;
@@ -78,6 +79,7 @@ const CarouselWrapper = React.forwardRef<CarouselWrapperRef, CarouselProps>(
         scrollEnabled={enabled}
         renderItem={renderItem}
         onProgressChange={onProgressChange}
+        onSnapToItem={onSnapToItem}
       />
     );
   }

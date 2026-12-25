@@ -1,13 +1,13 @@
 import { BaseCard, Tag } from '@/db/schema';
 import { View } from 'react-native';
 import * as z from 'zod';
-import { useForm, useWatch, SubmitHandler } from 'react-hook-form';
+import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAutoSubmit } from '@/hooks/useAutoSubmit';
 import { queryKeyStore } from '@/lib/queryKeyStore';
 import Field from '@/components/form/Field';
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import useTagEdit from '@/hooks/mutation/useTagEdit';
 import { BottomSheetList } from '@/components/BottomSheetList';
 import { CardFilters, DEFAULT_CARD_FILTERS } from '@/hooks/query/useCardListFilters';
@@ -41,6 +41,7 @@ export default function TagForm({ tag, initialCardIds }: Props) {
   const [pickerOpen, setPickerOpen] = useState(false);
   const [currentId, setCurrentId] = useState<number | null>(tag ? tag.id : null);
 
+  const id = useRef(currentId);
   const router = useRouter();
 
   const { selectedIds, isIdSelected, isMultiSelectOn, toggleIdSelection, clearSelectedIds } =
@@ -55,7 +56,7 @@ export default function TagForm({ tag, initialCardIds }: Props) {
   const { update, create } = useTagEdit();
   const query = useQueryClient();
 
-  const { setValue, trigger, control, handleSubmit, watch } = useForm<FormSchema>({
+  const { setValue, control, handleSubmit, watch } = useForm<FormSchema>({
     defaultValues: initialCardIds ? { cardList: initialCardIds } : toSchema(tag),
     resolver: zodResolver(formSchema),
   });
@@ -88,42 +89,26 @@ export default function TagForm({ tag, initialCardIds }: Props) {
     manualSubmit();
   };
 
-  const { mutate } = useMutation({
+  const { mutateAsync } = useMutation({
     mutationFn: async (variables: FormSchema) => {
-      if (currentId) {
-        return update(currentId, variables);
-      } else {
-        return create(variables);
-      }
+      if (id.current !== null) return update(id.current, variables);
+      id.current = await create(variables);
+      setCurrentId(id.current);
     },
-    onSuccess: (data) => {
-      if (currentId === null && typeof data === 'number') {
-        setCurrentId(data);
-      }
-      if (tag) {
-        query.invalidateQueries({
-          queryKey: queryKeyStore.tag.detail(tag.id).queryKey,
-        });
-      }
-      query.invalidateQueries({ queryKey: queryKeyStore.tag.list._def });
-    },
-    onError: (e) => {
-      console.error('mutate err: ', e);
-    },
+    onSuccess: () =>
+      Promise.all([
+        query.invalidateQueries({ queryKey: queryKeyStore.cards._def }),
+        query.invalidateQueries({ queryKey: queryKeyStore.tag._def }),
+      ]),
   });
 
-  const onSubmit: SubmitHandler<FormSchema> = (data: FormSchema) => {
-    mutate(data);
-  };
-
-  const { manualSubmit } = useAutoSubmit({
-    trigger,
+  const { manualSubmit, flush } = useAutoSubmit({
     watch,
-    onSubmit: handleSubmit(onSubmit),
+    onSubmit: handleSubmit((data) => mutateAsync(data)),
   });
 
   return (
-    <View className="flex-1">
+    <View className="flex-1" onBlur={flush}>
       <MainScreen className="flex flex-col gap-6">
         <View>
           <Field name="name" control={control} labelId={'tag-name'} labelText={'Name'} />

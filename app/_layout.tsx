@@ -8,22 +8,42 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useDrizzleStudio } from 'expo-drizzle-studio-plugin';
 import { expoDBFile } from '@/lib/db';
 import { PortalHost } from '@rn-primitives/portal';
-import useSetupConfig from '@/hooks/useSetupConfig';
+import * as SplashScreen from 'expo-splash-screen';
+import { useEffect } from 'react';
 import { TestProvider } from '@/components/provider/TestProvider';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { View } from 'react-native';
+import { ActivityIndicator, Button, Text, View } from 'react-native';
 
 export { ErrorBoundary } from 'expo-router';
 
+void SplashScreen.preventAutoHideAsync();
 const queryClient = new QueryClient();
 
 export default function RootLayout() {
   const { colorScheme } = useColorScheme();
 
   useDrizzleStudio(__DEV__ ? expoDBFile : null);
-  const status = useDBMigrations();
-  useSetupConfig(status);
+  const { status, retry } = useDBMigrations();
+
+  useEffect(() => {
+    if (status !== 'loading') SplashScreen.hide();
+  }, [status]);
+
+  if (status !== 'ready') {
+    return (
+      <View className="flex-1 items-center justify-center gap-4 bg-background">
+        {status === 'loading' ? (
+          <ActivityIndicator />
+        ) : (
+          <>
+            <Text className="text-foreground">Could not prepare your flashcards.</Text>
+            <Button title="Try again" onPress={retry} />
+          </>
+        )}
+      </View>
+    );
+  }
 
   return (
     <QueryClientProvider client={queryClient}>

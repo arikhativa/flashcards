@@ -30,7 +30,7 @@ export default function TagListActionBar({
         queryClient.removeQueries({ queryKey: queryKeyStore.tag.detail(id).queryKey });
       }
       queryClient.invalidateQueries({ queryKey: queryKeyStore.tag.list._def });
-      queryClient.invalidateQueries({ queryKey: queryKeyStore.cards.detail._def });
+      queryClient.invalidateQueries({ queryKey: queryKeyStore.cards._def });
       clearSelectedIds();
     },
     onError: (e) => {

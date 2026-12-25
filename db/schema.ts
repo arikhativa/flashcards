@@ -1,4 +1,4 @@
-import { sqliteTable, text, integer, check, real } from 'drizzle-orm/sqlite-core';
+import { sqliteTable, text, integer, check, real, index, primaryKey } from 'drizzle-orm/sqlite-core';
 import { relations, sql } from 'drizzle-orm';
 import { knowledgeLevelEnumArray, themeEnumArray } from '@/lib/enums';
 
@@ -40,14 +40,21 @@ export const tagTable = sqliteTable('tag', {
     .$onUpdate(() => new Date()),
 });
 
-export const cardTagTable = sqliteTable('card_tag', {
-  cardId: integer('card_id')
-    .notNull()
-    .references(() => cardTable.id, { onDelete: 'cascade' }),
-  tagId: integer('tag_id')
-    .notNull()
-    .references(() => tagTable.id, { onDelete: 'cascade' }),
-});
+export const cardTagTable = sqliteTable(
+  'card_tag',
+  {
+    cardId: integer('card_id')
+      .notNull()
+      .references(() => cardTable.id, { onDelete: 'cascade' }),
+    tagId: integer('tag_id')
+      .notNull()
+      .references(() => tagTable.id, { onDelete: 'cascade' }),
+  },
+  (table) => [
+    primaryKey({ columns: [table.cardId, table.tagId] }),
+    index('card_tag_tag_id_idx').on(table.tagId),
+  ]
+);
 
 // Config table (singleton - one row only)
 export const configTable = sqliteTable(
